@@ -55,6 +55,7 @@ from agent.threat_feed import (  # noqa: E402
     sync_builtin_feed,
     sync_remote_feed,
 )
+from agent.upi_validator import validate_upi_payment_qr, validate_utr_number  # noqa: E402
 from agent.vault_guardian import CogniGuardAgent  # noqa: E402
 import requests  # noqa: E402
 
@@ -213,6 +214,11 @@ class HoneypotLureRequest(BaseModel):
     scam_type: Literal["youtube_job", "electricity_bill", "loan_shark", "crypto_doubling"]
     custom_message: Optional[str] = None
     language: Optional[Literal["en", "hi", "kn"]] = "en"
+
+
+class UpiValidateRequest(BaseModel):
+    payload: str = Field(..., min_length=3, max_length=2048, description="UPI QR deep link (upi://pay?...) or VPA address")
+    utr: Optional[str] = Field(None, max_length=32, description="Optional 12-digit NPCI transaction reference")
 
 
 
@@ -1039,6 +1045,34 @@ def honeypot_engage_endpoint(req: HoneypotLureRequest):
         "ai_voice": ai_voice,
         "timestamp": datetime.now().isoformat()
     }
+
+
+@app.post("/api/v1/upi/validate")
+def validate_upi_endpoint(req: UpiValidateRequest):
+    """Validate UPI QR codes, payment deep links, and UTR transaction numbers against NPCI standards and fraud lures."""
+    result = validate_upi_payment_qr(req.payload)
+
+    if req.utr:
+        utr_res = validate_utr_number(req.utr)
+        result["utr_validation"] = utr_res
+        if not utr_res["valid"]:
+            result["is_scam"] = True
+            result["threat_score"] = max(result.get("threat_score", 0.0), utr_res["risk_score"])
+            result["warnings"].append(utr_res["reason"])
+
+    # Record decision in atomic audit store
+    verdict = "INTRUSION_DETECTED" if result["is_scam"] else "SAFE"
+    log_incident_to_disk({
+        "filename": f"UPI:{result.get('vpa', 'PAYMENT')}",
+        "source_url": req.payload[:200],
+        "sha256": "",
+        "verdict": verdict,
+        "threat_score": result["threat_score"],
+        "action_taken": "PAYLOAD_NEUTRALIZED" if result["is_scam"] else "ALLOW",
+        "reason": result["verdict"]
+    })
+
+    return result
 
 
 

@@ -226,7 +226,7 @@ def _ast_inspect_python(rel_path: str, content: str) -> List[Dict[str, Any]]:
             and isinstance(node.value, str)
             and len(node.value) >= 64
             and not any(ch.isspace() for ch in node.value)
-            and not node.value.startswith(("http://", "https://"))
+            and not node.value.startswith(("http://", "https://", "upi://"))
             and _shannon_entropy(node.value) >= 4.7
         ):
             add_finding("High-Entropy Obfuscated Payload Blob", 30)
