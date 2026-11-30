@@ -56,6 +56,10 @@ from agent.threat_feed import (  # noqa: E402
     sync_remote_feed,
 )
 from agent.upi_validator import validate_upi_payment_qr, validate_utr_number  # noqa: E402
+from agent.digital_arrest_shield import (  # noqa: E402
+    DigitalArrestShield,
+    generate_cybercrime_complaint,
+)
 from agent.vault_guardian import CogniGuardAgent  # noqa: E402
 import requests  # noqa: E402
 
@@ -219,6 +223,17 @@ class HoneypotLureRequest(BaseModel):
 class UpiValidateRequest(BaseModel):
     payload: str = Field(..., min_length=3, max_length=2048, description="UPI QR deep link (upi://pay?...) or VPA address")
     utr: Optional[str] = Field(None, max_length=32, description="Optional 12-digit NPCI transaction reference")
+
+
+class DigitalArrestScanRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=10000, description="SMS, email, or transcript content")
+    suspect_phone: Optional[str] = Field(None, max_length=32, description="Suspect phone or handle")
+
+
+class ComplaintGenerateRequest(BaseModel):
+    incident_data: Dict[str, Any]
+    victim_name: Optional[str] = None
+    suspect_contact: Optional[str] = None
 
 
 
@@ -1073,6 +1088,41 @@ def validate_upi_endpoint(req: UpiValidateRequest):
     })
 
     return result
+
+
+digital_arrest_shield = DigitalArrestShield()
+
+
+@app.post("/api/v1/scan/digital-arrest")
+def scan_digital_arrest_endpoint(req: DigitalArrestScanRequest):
+    """Scan incoming messages or transcripts for law enforcement impersonation & digital arrest extortion."""
+    res = digital_arrest_shield.scan_message(req.text, suspect_phone=req.suspect_phone)
+    if res["is_scam"]:
+        log_incident_to_disk({
+            "filename": f"EXTORTION:{req.suspect_phone or 'SUSPECT'}",
+            "source_url": req.text[:200],
+            "sha256": "",
+            "verdict": "INTRUSION_DETECTED",
+            "threat_score": res["risk_score"],
+            "action_taken": "PAYLOAD_NEUTRALIZED",
+            "reason": res["verdict"]
+        })
+    return res
+
+
+@app.post("/api/v1/complaint/generate")
+def generate_complaint_endpoint(req: ComplaintGenerateRequest):
+    """Generate official Cyber Crime Reporting Portal (1930 / NCRP) formal complaint document."""
+    report_text = generate_cybercrime_complaint(
+        req.incident_data,
+        victim_name=req.victim_name,
+        suspect_contact=req.suspect_contact
+    )
+    return {
+        "status": "SUCCESS",
+        "format": "NCRP_FORM_1930_COMPLIANT",
+        "complaint_document": report_text
+    }
 
 
 

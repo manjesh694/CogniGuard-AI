@@ -2798,6 +2798,9 @@
       <button id="tab-btn-upi" onclick="switchScanTab('upi')" style="flex:1; padding:8px 4px; border:none; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; background:transparent; color:#94a3b8; transition:all 0.2s ease;">
         💳 UPI &amp; QR
       </button>
+      <button id="tab-btn-arrest" onclick="switchScanTab('arrest')" style="flex:1; padding:8px 4px; border:none; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; background:transparent; color:#94a3b8; transition:all 0.2s ease;">
+        ⚖️ Digital Arrest
+      </button>
     </div>
 
     <!-- Sub-tab 1: WhatsApp / SMS -->
@@ -2879,6 +2882,26 @@
       <button class="btn btn-primary" style="background:linear-gradient(135deg, #f59e0b, #d97706); color:#000; font-weight:800;" onclick="scanUpiPaymentPayload()">🔍 Authenticate UPI QR &amp; Reverse-Collect Traps</button>
 
       <div id="upi-scan-result" style="display:none; margin-top:12px; background:#050c18; border:1px solid rgba(245,158,11,0.3); border-radius:12px; padding:14px; box-shadow:0 8px 24px rgba(0,0,0,0.5);">
+        <!-- Dynamically rendered via JS -->
+      </div>
+    </div>
+
+    <!-- Sub-tab 5: Digital Arrest & Law Enforcement Scam Shield -->
+    <div id="scan-view-arrest" style="display:none;">
+      <h3>⚖️ Digital Arrest &amp; Police Scam Shield (I4C / 1930)</h3>
+      <p style="margin:0 0 12px; font-size:12px; color:var(--muted);">Under Indian law, <strong>Digital Arrest DOES NOT EXIST</strong>. Scans for imposter CBI, ED, Mumbai Police, and Customs extortion calls demanding video interrogations or money transfers.</p>
+
+      <div style="display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none;">
+        <button class="btn btn-sample" style="white-space:nowrap; margin-bottom:0; font-size:10.5px; padding:5px 10px; border-color:rgba(239,68,68,0.4); color:#fca5a5;" onclick="loadArrestSample('cbi')">⚡ CBI Digital Arrest &amp; Skype Warrant</button>
+        <button class="btn btn-sample" style="white-space:nowrap; margin-bottom:0; font-size:10.5px; padding:5px 10px; border-color:rgba(239,68,68,0.4); color:#fca5a5;" onclick="loadArrestSample('customs')">⚡ FedEx / Customs Narcotics Parcel</button>
+      </div>
+
+      <input type="text" id="arrest-phone-input" placeholder="Suspect Caller / WhatsApp Number (e.g. +91-9876543210)" style="width:100%; box-sizing:border-box; background:#040711; border:1px solid var(--border); border-radius:8px; padding:10px 12px; color:#fff; font-size:13px; margin-bottom:8px; font-family:monospace;">
+      <textarea id="arrest-input" placeholder="Paste the threatening message, SMS, or transcript here..." style="width:100%; height:80px; box-sizing:border-box; background:#040711; border:1px solid var(--border); border-radius:8px; padding:10px 12px; color:#fff; font-size:13px; margin-bottom:8px; font-family:monospace; resize:none;"></textarea>
+      
+      <button class="btn btn-primary" style="background:linear-gradient(135deg, #ef4444, #dc2626); color:#fff; font-weight:800;" onclick="scanDigitalArrestMessage()">🛡️ Verify Legality &amp; Neutralize Extortion</button>
+
+      <div id="arrest-scan-result" style="display:none; margin-top:12px; background:#050c18; border:1px solid rgba(239,68,68,0.4); border-radius:12px; padding:14px; box-shadow:0 8px 24px rgba(0,0,0,0.5);">
         <!-- Dynamically rendered via JS -->
       </div>
     </div>
@@ -3985,21 +4008,23 @@
       }
     }
 
-    // Tab switching for 4 tabs (SMS, Email, Photo, UPI)
+    // Tab switching for 5 tabs (SMS, Email, Photo, UPI, Digital Arrest)
     function switchScanTab(tab) {
       const smsView = document.getElementById('scan-view-sms');
       const emailView = document.getElementById('scan-view-email');
       const photoView = document.getElementById('scan-view-photo');
       const upiView = document.getElementById('scan-view-upi');
+      const arrestView = document.getElementById('scan-view-arrest');
       const smsBtn = document.getElementById('tab-btn-sms');
       const emailBtn = document.getElementById('tab-btn-email');
       const photoBtn = document.getElementById('tab-btn-photo');
       const upiBtn = document.getElementById('tab-btn-upi');
+      const arrestBtn = document.getElementById('tab-btn-arrest');
       const resultBox = document.getElementById('scan-result');
       if (resultBox) resultBox.style.display = 'none';
 
-      [smsView, emailView, photoView, upiView].forEach(v => { if (v) v.style.display = 'none'; });
-      [smsBtn, emailBtn, photoBtn, upiBtn].forEach(b => {
+      [smsView, emailView, photoView, upiView, arrestView].forEach(v => { if (v) v.style.display = 'none'; });
+      [smsBtn, emailBtn, photoBtn, upiBtn, arrestBtn].forEach(b => {
         if (b) {
           b.style.background = 'transparent';
           b.style.color = '#94a3b8';
@@ -4023,6 +4048,12 @@
         if (upiBtn) {
           upiBtn.style.background = '#f59e0b';
           upiBtn.style.color = '#060911';
+        }
+      } else if (tab === 'arrest') {
+        if (arrestView) arrestView.style.display = 'block';
+        if (arrestBtn) {
+          arrestBtn.style.background = '#ef4444';
+          arrestBtn.style.color = '#fff';
         }
       }
     }
@@ -4143,6 +4174,182 @@
           <strong>🛡️ Immediate Directive:</strong> ${data.remediation}
         </div>
       `;
+    }
+
+    function loadArrestSample(type) {
+      playLaserScanSound();
+      const aInput = document.getElementById('arrest-input');
+      const pInput = document.getElementById('arrest-phone-input');
+      if (!aInput) return;
+      if (type === 'cbi') {
+        if (pInput) pInput.value = "+91-9876543210";
+        aInput.value = "This is Officer Rathore from CBI HQ. An arrest warrant has been issued against your Aadhaar card in a money laundering case. You are placed under Digital Arrest. Join Skype video call immediately and transfer funds to the RBI safe verification account for clearance.";
+      } else {
+        if (pInput) pInput.value = "+91-8765432109";
+        aInput.value = "FedEx Customs Department notice: Your illegal courier parcel containing narcotics and fake passports has been seized by Mumbai Crime Branch. Contact investigator on WhatsApp immediately or facing non-bailable arrest.";
+      }
+    }
+
+    let lastArrestResult = null;
+
+    async function scanDigitalArrestMessage() {
+      const aInput = document.getElementById('arrest-input');
+      const pInput = document.getElementById('arrest-phone-input');
+      const resBox = document.getElementById('arrest-scan-result');
+      if (!aInput || !resBox) return;
+
+      const text = aInput.value.trim();
+      const phone = pInput ? pInput.value.trim() : "";
+      if (!text) {
+        alert("Please enter or paste the message/transcript to analyze.");
+        return;
+      }
+
+      playLaserScanSound();
+      resBox.style.display = 'block';
+      resBox.innerHTML = `<div style="text-align:center; padding:12px; color:#38bdf8;">⚡ Engaging CogniGuard I4C Digital Arrest Defense Council...</div>`;
+
+      let data = null;
+      try {
+        const res = await fetch('/api/v1/scan/digital-arrest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text, suspect_phone: phone })
+        });
+        if (res.ok) {
+          data = await res.json();
+        }
+      } catch (e) {
+        console.warn("API Bridge offline, executing client-side I4C rules");
+      }
+
+      // Offline standalone client-side fallback
+      if (!data) {
+        const lower = text.toLowerCase();
+        const flags = [];
+        let score = 0;
+        if (lower.includes('digital arrest')) { flags.push({flag: 'DIGITAL_ARREST_DIRECT_CLAIM', weight: 40, matched_snippet: 'digital arrest'}); score += 40; }
+        if (lower.includes('cbi') || lower.includes('central bureau')) { flags.push({flag: 'CBI_IMPERSONATION', weight: 30, matched_snippet: 'cbi'}); score += 30; }
+        if (lower.includes('customs') || lower.includes('narcotics') || lower.includes('parcel')) { flags.push({flag: 'ILLEGAL_COURIER_EXTORTION', weight: 35, matched_snippet: 'customs/narcotics'}); score += 35; }
+        if (lower.includes('crime branch') || lower.includes('mumbai')) { flags.push({flag: 'POLICE_CRIME_BRANCH_IMPERSONATION', weight: 30, matched_snippet: 'crime branch'}); score += 30; }
+        if (lower.includes('rbi') || lower.includes('safe account') || lower.includes('verification account')) { flags.push({flag: 'FAKE_RBI_VERIFICATION_ACCOUNT', weight: 40, matched_snippet: 'rbi verification'}); score += 40; }
+        if (lower.includes('skype') || lower.includes('video call')) { flags.push({flag: 'REMOTE_VIDEO_COERCION', weight: 25, matched_snippet: 'skype/video call'}); score += 25; }
+        if (lower.includes('warrant') || lower.includes('summons')) { flags.push({flag: 'FAKE_WARRANT_INTIMIDATION', weight: 25, matched_snippet: 'arrest warrant'}); score += 25; }
+
+        score = Math.min(100, score);
+        const isScam = score >= 30;
+        data = {
+          verdict: score >= 60 ? "CRITICAL_DIGITAL_ARREST_SCAM" : (isScam ? "SUSPECTED_EXTORTION_IMPERSONATION" : "SAFE_INFORMATIONAL"),
+          risk_score: score,
+          threat_level: score >= 60 ? "CRITICAL_EMERGENCY" : (isScam ? "HIGH" : "LOW"),
+          is_scam: isScam,
+          suspect_phone: phone,
+          matched_flags: flags,
+          legal_advisory: isScam ? "LEGAL NOTICE: Under Indian Law, 'Digital Arrest' DOES NOT EXIST. Neither the CBI, ED, Police, nor courts issue arrest warrants via WhatsApp or conduct video interrogations via Skype." : null,
+          emergency_action: isScam ? "DO NOT SEND MONEY. DO NOT JOIN VIDEO CALL. Disconnect immediately and dial 1930." : "No coercive extortion detected."
+        };
+      }
+
+      lastArrestResult = { data, text, phone };
+
+      if (data.is_scam) {
+        playAlertSiren();
+        speak("Warning, Sir! High-pressure law enforcement extortion scam detected. Digital arrest does not exist under Indian law. Do not send money.");
+      } else {
+        playSuccessChime();
+        speak("Analysis complete. No coercive police extortion detected.");
+      }
+
+      const color = data.is_scam ? '#ef4444' : '#10b981';
+      const badgeText = data.is_scam ? '🔴 HIGH-PRESSURE EXTORTION SCAM' : '🟢 NO EXTORTION DETECTED';
+
+      let flagsHtml = '';
+      if (data.matched_flags && data.matched_flags.length > 0) {
+        flagsHtml = `
+          <div style="margin-top:10px; background:rgba(0,0,0,0.3); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:11px; font-weight:700; color:#fca5a5; margin-bottom:4px;">🚨 Detected Threat Vectors:</div>
+            ${data.matched_flags.map(f => `<div style="font-size:10.5px; color:#cbd5e1;">• <strong>${f.flag}</strong>: "${f.matched_snippet}"</div>`).join('')}
+          </div>
+        `;
+      }
+
+      let legalHtml = '';
+      if (data.legal_advisory) {
+        legalHtml = `
+          <div style="margin-top:10px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px;">
+            <div style="font-size:11px; font-weight:800; color:#fca5a5; margin-bottom:2px;">🏛️ Indian Supreme Court & CBI Advisory:</div>
+            <div style="font-size:11px; color:#ffffff; line-height:1.4;">${data.legal_advisory}</div>
+          </div>
+        `;
+      }
+
+      resBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+          <div>
+            <div style="font-size:14px; font-weight:800; color:${color};">${badgeText}</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Category: <strong>${data.verdict}</strong></div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:18px; font-weight:900; color:${color};">${data.risk_score}/100</div>
+            <div style="font-size:9px; color:#94a3b8;">RISK SEVERITY</div>
+          </div>
+        </div>
+        ${flagsHtml}
+        ${legalHtml}
+        <div style="margin-top:10px; font-size:11.5px; color:#f8fafc; line-height:1.4; background:#071220; padding:8px 10px; border-radius:8px; border:1px solid #1e3a5f;">
+          <strong>📞 Emergency Action:</strong> ${data.emergency_action}
+        </div>
+        ${data.is_scam ? `
+          <button class="btn btn-sample" style="width:100%; margin-top:10px; background:#1e293b; color:#38bdf8; border-color:#38bdf8;" onclick="downloadComplaintReport()">
+            📄 Download Official 1930 Cyber Police Complaint Report
+          </button>
+        ` : ''}
+      `;
+    }
+
+    function downloadComplaintReport() {
+      if (!lastArrestResult) return;
+      const { data, text, phone } = lastArrestResult;
+      const flagsText = (data.matched_flags || []).map(f => `- ${f.flag}: '${f.matched_snippet}'`).join('\n') || "None";
+      const report = `================================================================================
+FORMAL CYBER FRAUD INCIDENT REPORT (COMPLIANT WITH I4C / NCRP FORM 1930)
+Generated by: CogniGuard AI Autonomous Defense System v1.0.4
+================================================================================
+Date & Time of Incident : ${new Date().toISOString()}
+Complainant Identifier   : Affected Citizen
+Suspected Actor Contact  : ${phone || "Unknown Number"}
+Threat Category          : ${data.verdict}
+Calculated Risk Severity : ${data.risk_score}/100 [${data.threat_level}]
+
+--- INCIDENT SUMMARY & FORENSIC EVIDENCE ---
+The complainant was targeted via high-pressure impersonation tactics.
+Evidence text:
+"${text}"
+
+CogniGuard AI automated heuristic scanners intercepted the following red-flag vectors:
+${flagsText}
+
+--- LEGAL JURISPRUDENCE REFERENCE ---
+${data.legal_advisory || "Under Indian Law, 'Digital Arrest' DOES NOT EXIST."}
+
+--- REQUESTED LAW ENFORCEMENT ACTIONS ---
+1. Immediate freezing of suspect bank accounts / UPI handles linked to ${phone || "suspect"}.
+2. Preservation of call data records (CDR) and IP metadata under Section 91 CrPC.
+3. FIR registration under Sections 419, 420 IPC read with Section 66D of the IT Act 2000.
+
+================================================================================
+Generated for submission to: https://cybercrime.gov.in / National Helpline 1930
+================================================================================`;
+
+      const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CogniGuard_Cyber_Complaint_${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     // Photo & File Scanning Logic

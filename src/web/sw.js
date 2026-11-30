@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cogniguard-mobile-v1.3.0';
+const CACHE_NAME = 'cogniguard-mobile-v1.4.0';
 const OFFLINE_ASSETS = [
   './mobile_app.html',
   './index.html',
